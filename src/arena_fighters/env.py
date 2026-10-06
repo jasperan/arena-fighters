@@ -293,9 +293,12 @@ class ArenaFightersEnv(ParallelEnv):
                     dy = 1
                 bx = st.x + st.facing
                 by = st.y
-                self._bullets.append(
-                    Bullet(x=bx, y=by, dx=dx, dy=dy, owner=agent_name)
-                )
+                bullet = Bullet(x=bx, y=by, dx=dx, dy=dy, owner=agent_name)
+                # The muzzle tile is never visited by the substep loop, so
+                # resolve it here: otherwise point-blank shots pass through an
+                # adjacent fighter or wall.
+                if not self._bullet_collides(bullet):
+                    self._bullets.append(bullet)
                 self._add_event(agent_name, "shots_fired")
                 st.shoot_cd = self.cfg.agent.shoot_cooldown
 
@@ -347,6 +350,39 @@ class ArenaFightersEnv(ParallelEnv):
         else:
             st.vy = 0
 
+    def _bullet_collides(self, b: Bullet) -> bool:
+        """Resolve the bullet's current tile; True if it should be removed.
+
+        Leaving the arena, entering a solid tile, or reaching a non-ducking
+        opponent all consume the bullet (the latter also applies damage).
+        """
+        bx, by = int(round(b.x)), int(round(b.y))
+        if (
+            bx < 0
+            or bx >= self.cfg.arena.width
+            or by < 0
+            or by >= self.cfg.arena.height
+        ):
+            return True
+        if self._is_solid(bx, by):
+            return True
+        for agent_name, st in self._agent_states.items():
+            if agent_name == b.owner:
+                continue
+            if st.x != bx or st.y != by:
+                continue
+            # Ducking avoids horizontal bullets only
+            if st.duck_ticks > 0 and b.dy == 0:
+                continue
+            dmg = self.cfg.agent.bullet_damage
+            st.hp -= dmg
+            self._add_event(b.owner, "projectile_hits")
+            self._add_damage_event(b.owner, agent_name, dmg)
+            self._rewards[b.owner] += self.cfg.reward.deal_damage_per_hp * dmg
+            self._rewards[agent_name] += self.cfg.reward.take_damage_per_hp * dmg
+            return True
+        return False
+
     def _update_bullets(self) -> None:
         remaining: list[Bullet] = []
         for b in self._bullets:
@@ -363,42 +399,8 @@ class ArenaFightersEnv(ParallelEnv):
             for _ in range(substeps):
                 b.x += step_dx
                 b.y += step_dy
-                bx, by = int(round(b.x)), int(round(b.y))
-
-                if (
-                    bx < 0
-                    or bx >= self.cfg.arena.width
-                    or by < 0
-                    or by >= self.cfg.arena.height
-                ):
+                if self._bullet_collides(b):
                     removed = True
-                    break
-
-                if self._is_solid(bx, by):
-                    removed = True
-                    break
-
-                for agent_name, st in self._agent_states.items():
-                    if agent_name == b.owner:
-                        continue
-                    if st.x != bx or st.y != by:
-                        continue
-                    # Ducking avoids horizontal bullets only
-                    if st.duck_ticks > 0 and b.dy == 0:
-                        continue
-                    dmg = self.cfg.agent.bullet_damage
-                    st.hp -= dmg
-                    self._add_event(b.owner, "projectile_hits")
-                    self._add_damage_event(b.owner, agent_name, dmg)
-                    self._rewards[b.owner] += (
-                        self.cfg.reward.deal_damage_per_hp * dmg
-                    )
-                    self._rewards[agent_name] += (
-                        self.cfg.reward.take_damage_per_hp * dmg
-                    )
-                    removed = True
-                    break
-                if removed:
                     break
 
             if not removed:

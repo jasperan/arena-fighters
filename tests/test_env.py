@@ -890,3 +890,35 @@ def test_set_duck_cooldown_changes_behaviour_mid_episode():
     # Relaxing the config does not cancel the timer already running, so the
     # first two ticks are still refused and six of eight shots are blocked.
     assert without_cooldown == 6
+
+
+def test_point_blank_bullet_hits_adjacent_opponent():
+    env = _make_env()
+    env.reset()
+    env._agent_states["agent_0"].x = 10
+    env._agent_states["agent_0"].y = 18
+    env._agent_states["agent_0"].facing = 1
+    env._agent_states["agent_1"].x = 11
+    env._agent_states["agent_1"].y = 18
+
+    hp_before = env._agent_states["agent_1"].hp
+    _, _, _, _, infos = _step_one(env, "agent_0", SHOOT_FORWARD)
+    assert env._agent_states["agent_1"].hp == hp_before - env.cfg.agent.bullet_damage
+    assert infos["agent_0"]["events"]["projectile_hits"] == 1
+    assert env._bullets == []
+
+
+def test_bullet_does_not_spawn_through_adjacent_wall():
+    env = _make_env()
+    env.reset()
+    env._agent_states["agent_0"].x = 10
+    env._agent_states["agent_0"].y = 18
+    env._agent_states["agent_0"].facing = 1
+    env._agent_states["agent_1"].x = 13
+    env._agent_states["agent_1"].y = 18
+    env._platform_grid[18, 11] = 1
+
+    hp_before = env._agent_states["agent_1"].hp
+    _step_one(env, "agent_0", SHOOT_FORWARD)
+    assert env._agent_states["agent_1"].hp == hp_before
+    assert env._bullets == []
