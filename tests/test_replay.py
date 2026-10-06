@@ -2,6 +2,8 @@ import json
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from arena_fighters.config import IDLE, MELEE, MOVE_RIGHT
 from arena_fighters.replay import (
     ReplayLogger,
@@ -312,3 +314,8 @@ def test_analyze_replay_embeds_spatial_behavior():
     analysis = analyze_replay(replay)
 
     assert analysis["spatial_behavior"]["agent_0"]["spawn_camp_rate"] == 1.0
+
+
+def test_replay_logger_rejects_non_positive_save_interval(tmp_path):
+    with pytest.raises(ValueError, match="save_every_n"):
+        ReplayLogger(str(tmp_path), save_every_n=0)
