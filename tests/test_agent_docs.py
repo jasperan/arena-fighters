@@ -3,7 +3,8 @@
 ``scripts/train.py`` alone has 80+ options and 19 modes, and the README and
 ``docs/`` playbooks quote them in shell blocks. A renamed flag or a removed mode
 silently turns those commands into errors, so every quoted command is checked
-against the argparse declarations in ``scripts/``.
+against the argparse declarations in ``scripts/``. The text kept for coding agents
+(CLAUDE.md and friends) is checked for paths that no longer exist.
 """
 
 from __future__ import annotations
@@ -17,6 +18,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Documents whose shell blocks and `--flags` quote the CLI.
 COMMAND_DOCS = ("README.md", "CLAUDE.md", "docs/experiments.md", "docs/long_run_protocol.md")
+# Agent-facing text; optional files are skipped when absent.
+AGENT_TEXT = (
+    "CLAUDE.md",
+    "GOAL.md",
+    "docs/autonomous_improvement_backlog.md",
+    "docs/improvement-log.md",
+)
+# Run output directories are gitignored, so they do not exist in a fresh checkout.
+GENERATED_PREFIXES = ("checkpoints/", "evals/", "replays/", "renders/", "tb_logs/", ".venv/")
 
 
 def _cli_declarations() -> dict[str, tuple[set[str], set[str] | None]]:
@@ -102,4 +112,36 @@ def test_documented_commands_match_the_cli_parsers():
     assert checked, "no `scripts/*.py` command found in the docs; the scan is broken"
     assert not problems, "Docs quote CLI that scripts/ no longer accepts:\n" + "\n".join(
         sorted(set(problems))
+    )
+
+
+def _path_like(span: str) -> bool:
+    if span.startswith(("--", "/", "~")) or span.startswith(GENERATED_PREFIXES):
+        return False
+    if any(ch in span for ch in " *<>$(){}[]=:,'\"|") or "://" in span:
+        return False
+    return "/" in span or span.endswith((".py", ".md", ".toml", ".lock", ".json", ".yml"))
+
+
+def test_agent_text_names_only_paths_that_exist():
+    texts = [doc for doc in AGENT_TEXT if (ROOT / doc).exists()]
+    assert "CLAUDE.md" in texts
+
+    missing = []
+    for doc in texts:
+        for span in re.findall(r"`([^`\n]+)`", (ROOT / doc).read_text()):
+            if _path_like(span) and not (ROOT / span).exists():
+                missing.append(f"{doc}: `{span}`")
+
+    # Code and tests also point readers at docs; a deleted doc must not leave pointers.
+    sources = [*ROOT.glob("src/**/*.py"), *ROOT.glob("scripts/*.py"), *ROOT.glob("tests/*.py")]
+    for source in sorted(sources):
+        if source.name == Path(__file__).name:
+            continue
+        for ref in re.findall(r"\bdocs/[\w.-]+\.md\b", source.read_text()):
+            if not (ROOT / ref).exists():
+                missing.append(f"{source.relative_to(ROOT)}: {ref}")
+
+    assert not missing, "Agent-facing text points at files that do not exist:\n" + "\n".join(
+        missing
     )
