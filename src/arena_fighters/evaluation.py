@@ -427,7 +427,8 @@ class RusherPolicy:
             # not stop) can interrupt the approach, and that is the intended
             # counter-play. NOTE: this assumes duck cover can be renewed every
             # other tick, so the rusher is much weaker when a duck cooldown is
-            # configured (see docs/improvement-log.md, cycle 18).
+            # configured (it drops from 4-0 wins to 0-4 losses against a
+            # stationary gunner).
             if st.duck_ticks == 0:
                 return DUCK
 
