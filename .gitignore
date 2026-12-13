@@ -21,3 +21,7 @@ dogfood-output/
 .playwright-mcp/
 content/
 renders/
+
+# pi harness goal/subagent runtime state
+.pi/goals/
+.pi/subagents/
