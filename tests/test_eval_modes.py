@@ -679,3 +679,30 @@ def test_run_rank_gate_rejects_non_rank_artifacts(tmp_path):
         assert "Expected rank artifact, got eval" in str(exc)
     else:
         raise AssertionError("expected rank gate to reject eval artifact")
+
+
+def test_suite_artifact_records_which_policy_sampling_mode_was_used(monkeypatch, capsys):
+    # A checkpoint can lose every greedy episode and win most sampled ones, so a
+    # suite artifact must say which mode produced its numbers.
+    base = [
+        "train.py",
+        "--mode",
+        "suite",
+        "--agent-policy",
+        "idle",
+        "--suite-opponents",
+        "idle",
+        "--suite-maps",
+        "flat",
+        "--rounds",
+        "1",
+        "--seed",
+        "7",
+    ]
+    recorded = {}
+    for label, flags in (("default", []), ("--stochastic", ["--stochastic"])):
+        monkeypatch.setattr(sys, "argv", [*base, *flags])
+        main()
+        recorded[label] = json.loads(capsys.readouterr().out)["suite_config"]["policy_sampling"]
+
+    assert recorded == {"default": "greedy", "--stochastic": "stochastic"}

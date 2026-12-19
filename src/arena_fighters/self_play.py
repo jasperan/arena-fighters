@@ -60,7 +60,8 @@ class OpponentPool:
             self._snapshot_sample_counts.pop(evicted_id, None)
 
     def sample(self, latest_prob: float = 0.8) -> dict:
-        assert not self.is_empty(), "Cannot sample from empty pool"
+        if self.is_empty():
+            raise ValueError("Cannot sample from empty pool")
         if not 0.0 <= latest_prob <= 1.0:
             raise ValueError("latest_prob must be between 0.0 and 1.0")
         if len(self._snapshots) == 1 or self._rng.random() < latest_prob:

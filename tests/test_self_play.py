@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from arena_fighters.config import (
     CH_OWN_POS,
@@ -401,3 +402,8 @@ def test_scripted_opponent_mix_uses_both_sources_over_many_episodes():
 
     assert None in names or any(name is not None for name in names), names
     assert 0 < info["scripted_opponent_samples"] < 60
+
+
+def test_empty_pool_sample_raises_value_error():
+    with pytest.raises(ValueError, match="empty pool"):
+        OpponentPool().sample()

@@ -17,6 +17,8 @@ class ReplayLogger:
     """Logs episode game states to JSON for later replay."""
 
     def __init__(self, replay_dir: str, save_every_n: int = 100):
+        if save_every_n < 1:
+            raise ValueError("save_every_n must be >= 1")
         self.replay_dir = Path(replay_dir)
         self.replay_dir.mkdir(parents=True, exist_ok=True)
         self.save_every_n = save_every_n
