@@ -4,6 +4,14 @@
 
 Two agents spawn on a multi-platform arena, shoot projectiles, swing melee attacks, dodge, duck, and jump. One neural network plays both sides (shared-weight self-play with observation mirroring). An opponent pool keeps old snapshots around so the agent doesn't overfit to its own latest strategy.
 
+## Video walkthrough
+
+[![Arena Fighters: The Agent That Would Not Move (14-minute explainer)](docs/media/arena-fighters-explained-poster.png)](docs/media/arena-fighters-explained.mp4)
+
+A 14-minute narrated explainer covering every technique in the repo: the tile arena and its physics, observations and rewards, the CNN policy, the observation mirror that lets one network play both sides, PPO, the opponent pool and mixed league, the scripted archetypes, behaviour diagnostics, greedy-versus-stochastic evaluation, checkpoint trust and the promotion pipeline, and the 22-cycle hunt for a policy that leaves its spawn. It ends with real matches rendered by `scripts/render_episode.py`. English subtitles are embedded in the MP4.
+
+The video is built from source in [`video/`](video/) with Manim Community Edition and Kokoro-82M open-weight narration. `video/script.py` holds the narration and `video/facts.md` holds the cited fact sheet.
+
 ## Match review, in focus
 
 The PNG/GIF renderer now uses a broadcast-style HUD, crisp health tracks, a restrained arena grid, and distinct sage/tangerine fighters. Physics, action space, camera cropping, and replay formats are unchanged.
